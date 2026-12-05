@@ -26,6 +26,10 @@ proposal*
 !docs/
 !docs/*.pdf
 
+# Final FYP-I submission documents are published
+!final_docs/*.pdf
+!final_docs/*.docx
+
 # Secrets / environment
 .env
 *.env
