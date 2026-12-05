@@ -89,4 +89,4 @@ Save these to `presentation/assets/`. If a live demo fails, show the screenshot 
 | S10 | `aegis/gateway.py` `authorize()` in the editor (lines 89–124) | for questions on mediation |
 | S11 | `aegis/risk.py` `tune()` vs `outcome()` side by side | for questions on the SC-005 boundary |
 
-The existing `screenshots/` folder (13 code screenshots plus `13_demo_run_output.png`) was taken earlier. Check that the code shown still matches the fix branch before using it.
+Capture S1–S11 fresh from the fix branch; no older screenshots are kept in the repository.
