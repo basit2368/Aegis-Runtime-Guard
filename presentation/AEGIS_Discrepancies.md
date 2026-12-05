@@ -33,7 +33,7 @@ Severity labels:
 | B3 | Security metrics (100% / 0% / F1 1.000 for AEGIS; 92.3% / 9.1% for static) | Identical | Consistent. |
 | B4 | Does not mention the fail-closed or revocation fixes | The fixes are on the unmerged branch `fix/fail-closed-and-revocation` (commits 9197419 and c29058c) | Merge before the defence, or demo from the branch. |
 
-The older root file `AEGIS_Discrepancies_and_Demo_Checklist.md` says **25 tests**. The suite now has **28** (`Ran 28 tests … OK`).
+An earlier preparation note (since removed) said **25 tests**. The suite now has **28** (`Ran 28 tests … OK`).
 
 ## C. Issues inside the code (found while preparing the deck)
 
