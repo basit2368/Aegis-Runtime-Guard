@@ -115,8 +115,11 @@ async function submitAction(){
   if(data.error){alert(data.error);return;}
   const d = data.decision;
   const row=document.createElement('tr');
-  row.innerHTML='<td>'+new Date().toLocaleTimeString()+'</td><td>'+d.risk.sensitivity_label+' / '+d.risk.sensitivity+'</td>'+
-    '<td class="'+d.outcome.toLowerCase()+'">'+d.outcome+'</td><td>'+d.policy.rule_id+'</td><td>'+d.risk.score+'</td><td>'+d.explanation+'</td>';
+  // Fail-closed denials carry no risk breakdown (risk is null).
+  const sens = d.risk ? d.risk.sensitivity_label+' / '+d.risk.sensitivity : 'n/a';
+  const score = d.risk ? d.risk.score : 'n/a';
+  row.innerHTML='<td>'+new Date().toLocaleTimeString()+'</td><td>'+sens+'</td>'+
+    '<td class="'+d.outcome.toLowerCase()+'">'+d.outcome+'</td><td>'+d.policy.rule_id+'</td><td>'+score+'</td><td>'+d.explanation+'</td>';
   document.getElementById('history').prepend(row);
   await loadState();
 }
