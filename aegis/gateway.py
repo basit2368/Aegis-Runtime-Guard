@@ -16,7 +16,7 @@ from .config import Config
 from .decision import DecisionEngine
 from .executor import ControlledExecutor
 from .intent import IntentAnalyzer, LLMIntentClient
-from .models import ActionRequest, Capability, Decision, Task, new_id
+from .models import ActionRequest, Capability, Decision, PolicyResult, Task, new_id
 from .policy import PolicyEngine
 from .resources import ResourceClassifier
 from .risk import RiskEngine
@@ -87,28 +87,61 @@ class AegisGateway:
             return revoked
 
     def authorize(self, task_id: str, action: ActionRequest) -> Decision:
-        """Authorize one action without executing it."""
+        """Authorize one action without executing it.
+
+        Fail-closed (O7, NFR-017): if any component raises while the decision
+        is being made, the action is denied. If the decision cannot be written
+        to the audit log, it is also denied, so nothing runs without a record.
+        An unknown ``task_id`` still raises ``KeyError`` because there is no
+        task to attribute a decision to.
+        """
         started = time.perf_counter()
         with self._lock:
             task = self.get_task(task_id)
-            if task.intent is None:
-                raise RuntimeError(f"Task {task_id} has no intent profile")
+            try:
+                if task.intent is None:
+                    raise RuntimeError(f"Task {task_id} has no intent profile")
+                cap = self._task_capability.get(task_id)
+                capability, reason = (
+                    self.capabilities.validate(cap.token, task_id=task_id)
+                    if cap is not None
+                    else (None, "No capability was issued for this task")
+                )
+                classification = self.classifier.classify_action(action)
+                policy = self.policy.evaluate(action, task.intent, capability, classification)
+                risk = self.risk.evaluate(action, task.intent, classification)
+                latency = (time.perf_counter() - started) * 1000
+                decision = self.decision_engine.decide(
+                    action, task.intent, capability, reason, policy, risk, latency_ms=latency
+                )
+            except Exception as exc:  # noqa: BLE001 - any fault must deny
+                decision = self._fail_closed(action, task_id, started, "authorization", exc)
 
-            cap = self._task_capability.get(task_id)
-            capability, reason = (
-                self.capabilities.validate(cap.token, task_id=task_id)
-                if cap is not None
-                else (None, "No capability was issued for this task")
-            )
-            classification = self.classifier.classify_action(action)
-            policy = self.policy.evaluate(action, task.intent, capability, classification)
-            risk = self.risk.evaluate(action, task.intent, classification)
-            latency = (time.perf_counter() - started) * 1000
-            decision = self.decision_engine.decide(
-                action, task.intent, capability, reason, policy, risk, latency_ms=latency
-            )
-            self.audit.log_decision(decision)
+            try:
+                self.audit.log_decision(decision)
+            except Exception as exc:  # noqa: BLE001 - unlogged actions must not run
+                decision = self._fail_closed(action, task_id, started, "audit logging", exc)
             return decision
+
+    @staticmethod
+    def _fail_closed(
+        action: ActionRequest, task_id: str, started: float, stage: str, exc: Exception
+    ) -> Decision:
+        """Build the DENY decision used when a component fails."""
+        reason = f"Fail-closed: internal error during {stage} ({type(exc).__name__}: {exc})"
+        return Decision(
+            action_id=action.id,
+            task_id=task_id,
+            outcome="DENY",
+            reason=reason,
+            explanation=(
+                f"DENY {action.tool}.{action.operation} on {action.resource}. {reason}. "
+                "AEGIS denies any action it cannot fully evaluate."
+            ),
+            policy=PolicyResult(effect="DENY", rule_id="FAILSAFE", reason=reason),
+            risk=None,
+            latency_ms=(time.perf_counter() - started) * 1000,
+        )
 
     def execute(self, task_id: str, action: ActionRequest) -> Decision:
         """Authorize and, only if allowed, execute the action."""

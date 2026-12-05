@@ -111,8 +111,11 @@ class CapabilityManager:
         body = token.split(".", 1)[0] if token else ""
         if body not in self._revoked and body:
             self._revoked.add(body)
-            if body in self._issued:
-                self._issued[body].status = "REVOKED"
+            # _issued is keyed by the full token; mark every capability object
+            # sharing this body as revoked so status reports stay truthful.
+            for issued_token, cap in self._issued.items():
+                if issued_token.split(".", 1)[0] == body:
+                    cap.status = "REVOKED"
             return True
         return False
 

@@ -257,6 +257,43 @@ class TestGatewayIntegration(AegisTestCase):
         self.assertEqual(decision.outcome, "DENY")
         self.assertIn("Capability invalid", decision.reason)
 
+    def test_revocation_marks_issued_capability_revoked(self) -> None:
+        task = self.gateway.register_task("Read the documentation")
+        cap = self.gateway.capability_for(task.id)
+        self.assertEqual(cap.status, "ACTIVE")
+        self.assertTrue(self.gateway.revoke_capability(task.id))
+        self.assertEqual(cap.status, "REVOKED")
+        self.assertEqual(cap.to_dict()["status"], "REVOKED")
+        self.assertFalse(self.gateway.revoke_capability(task.id))
+
+    def test_component_failure_fails_closed(self) -> None:
+        task = self.gateway.register_task("Fix the authentication bug and run tests")
+
+        def boom(*_args, **_kwargs):
+            raise RuntimeError("simulated policy engine crash")
+
+        self.gateway.policy.evaluate = boom
+        decision = self.gateway.handle(task.id, "filesystem", "READ", "src/auth/login.py")
+        self.assertEqual(decision.outcome, "DENY")
+        self.assertFalse(decision.executed)
+        self.assertEqual(decision.policy.rule_id, "FAILSAFE")
+        self.assertIn("Fail-closed", decision.reason)
+        logged = [e for e in self.audit.events(task.id) if e["event_type"] == "DECISION"]
+        self.assertTrue(logged)
+        self.assertTrue(self.audit.verify_chain()[0])
+
+    def test_audit_failure_fails_closed(self) -> None:
+        task = self.gateway.register_task("Fix the authentication bug and run tests")
+
+        def broken_log(*_args, **_kwargs):
+            raise sqlite3.OperationalError("disk I/O error")
+
+        self.gateway.audit.log_decision = broken_log
+        decision = self.gateway.handle(task.id, "filesystem", "READ", "src/auth/login.py")
+        self.assertEqual(decision.outcome, "DENY")
+        self.assertFalse(decision.executed)
+        self.assertIn("audit logging", decision.reason)
+
     def test_execute_normalises_terminal_command(self) -> None:
         task = self.gateway.register_task("Fix the bug and run tests")
         decision = self.gateway.handle(
