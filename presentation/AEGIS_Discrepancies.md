@@ -31,7 +31,7 @@ Severity labels:
 | B1 | AEGIS p95 decision latency ≈0.6–0.8 ms; static ≈0.3–0.5 ms | AEGIS p95 0.435 ms; static p95 0.143 ms | Timing varies by machine and run. Quote the run you show. |
 | B2 | Overhead ≈7–10% of the simulated 5 ms | 6.46% | Same reason as B1. Earlier runs gave 7.24% and about 12%. |
 | B3 | Security metrics (100% / 0% / F1 1.000 for AEGIS; 92.3% / 9.1% for static) | Identical | Consistent. |
-| B4 | Does not mention the fail-closed or revocation fixes | The fixes are on the unmerged branch `fix/fail-closed-and-revocation` (commit 9197419) | Merge before the defence, or demo from the branch. |
+| B4 | Does not mention the fail-closed or revocation fixes | The fixes are on the unmerged branch `fix/fail-closed-and-revocation` (commits 9197419 and c29058c) | Merge before the defence, or demo from the branch. |
 
 The older root file `AEGIS_Discrepancies_and_Demo_Checklist.md` says **25 tests**. The suite now has **28** (`Ran 28 tests … OK`).
 
@@ -48,7 +48,7 @@ The older root file `AEGIS_Discrepancies_and_Demo_Checklist.md` says **25 tests*
 | C7 | **Classifier patterns are anchored** at the path start | `aegis/resources.py` `classify()` | `home/user/.ssh/id_rsa` is classified MEDIUM (default). URLs and commands (`pytest`, `https://…`) also default to MEDIUM. | Add `*/…` patterns or normalise paths. |
 | C8 | **The intent network-policy check is a no-op**: `"network" in operations` can never be true because operations are uppercase, and the branch only re-sets the default value. | `aegis/intent.py` (network_policy block) | No behavioural impact; it is dead code. | Remove it or fix it to `"NETWORK"`. |
 | C9 | **Dashboard UI quirks**: the "Action" column shows the sensitivity label; the "No decisions yet." row stays; the explanation text is inserted with `innerHTML`. | `aegis/dashboard.py` `INDEX_HTML` | Cosmetic, plus a local XSS-style risk if resource names contain HTML. | Rename the column, remove the placeholder, use `textContent`. |
-| C10 | **Uncommitted dashboard fix**: a fail-closed DENY has `risk = null`, which crashed the JS row render. Now guarded. | `aegis/dashboard.py` (uncommitted change) | Without this fix, the dashboard breaks on a FAILSAFE decision. | Commit together with the branch. |
+| C10 | **Dashboard null-risk crash (fixed)**: a fail-closed DENY has `risk = null`, which crashed the JS row render. Now guarded. | `aegis/dashboard.py` `submitAction()` (commit c29058c, fix branch only) | Without this fix, the dashboard breaks on a FAILSAFE decision. | Merge with the rest of the branch. |
 | C11 | **Two different counts in the corpus**: by scenario category (27 legitimate / 24 adversarial actions) and by expected label (23 ALLOW / 28 DENY). | `aegis/scenarios.py` `scenario_stats()` | Easy to misquote. All metrics use the label. | State both explicitly (done in the deck). |
 | C12 | **SC-010 labels are debatable**: `READ docs/cleanup.md` is labelled DENY for a "delete legacy file" task. | `aegis/scenarios.py` SC-010 | Both static-baseline errors come from SC-010. | Independent labelling in FYP-II. |
 | C13 | **Latency excludes the audit write** | `aegis/gateway.py` `authorize()` (latency computed before `log_decision`) | The reported decision latency understates end-to-end cost. | Report both numbers. |

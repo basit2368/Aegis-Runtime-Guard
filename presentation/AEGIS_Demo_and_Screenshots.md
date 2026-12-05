@@ -1,6 +1,6 @@
 # AEGIS FYP-I Defence: Live Demos and Screenshots to Capture
 
-Run every command from the repository root on branch `fix/fail-closed-and-revocation`. The fail-closed and revocation fixes exist only on that branch, along with the uncommitted dashboard null-risk fix. Requires Python 3.13; no packages need installing.
+Run every command from the repository root on branch `fix/fail-closed-and-revocation`. The fail-closed and revocation fixes exist only on that branch, along with the dashboard null-risk fix (commit c29058c). Requires Python 3.13; no packages need installing.
 
 ```powershell
 git switch fix/fail-closed-and-revocation

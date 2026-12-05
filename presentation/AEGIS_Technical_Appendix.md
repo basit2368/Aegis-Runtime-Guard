@@ -1,5 +1,5 @@
 # AEGIS — Technical Appendix: Components → Files → Functions
-All line numbers are from branch `fix/fail-closed-and-revocation` (commit 9197419 plus the uncommitted dashboard null-risk fix) and were computed automatically from the source. Paths are relative to the repository root.
+All line numbers are from branch `fix/fail-closed-and-revocation` (commit 9197419 plus the dashboard null-risk fix in commit c29058c) and were computed automatically from the source. Paths are relative to the repository root.
 
 ## 1. Component map
 
